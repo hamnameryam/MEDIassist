@@ -1,0 +1,450 @@
+{
+  "name": "MediAssist MCP Server",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "mediassist-mcp",
+        "instructions": "You are connected to MediAssist, a hospital appointment system. To book an appointment: 1) find doctors with search_doctor_by_specialization (if nothing is returned, call get_doctors and match manually); 2) only offer days and times listed in the doctor available_days and available_times; 3) call check_doctor_availability and make sure no existing non-cancelled appointment has the same doctor, date and time; 4) collect the patient name and email; 5) call book_appointment; 6) call send_appointment_confirmation. Never double-book a slot."
+      },
+      "id": "8da319d4-90c2-4cf8-a28c-46cd85e6fb9b",
+      "name": "MediAssist MCP Server",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        576,
+        304
+      ],
+      "webhookId": "c646625e-e84c-494f-b810-5f10262e12ab"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns the full list of registered doctors with doctor_id, name, specialization, department, fee, available_days and available_times.",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1dY-hGNJApHGuUsgXmQbrw4UhqVBuO4ZnO5dk6-C-9EI",
+          "cachedResultName": "MediAssist_Data (1)"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1193206435",
+          "cachedResultName": "Doctors"
+        },
+        "options": {}
+      },
+      "id": "8f3e393f-2225-4ecc-a9fd-4fb686a5b751",
+      "name": "get_doctors",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        96,
+        560
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3334MQRLqyqmKbxe",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Finds doctors by medical specialization (for example Cardiology). Returns doctor_id, name, specialization, department, fee, available_days and available_times. If nothing is returned, call get_doctors and match manually.",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1dY-hGNJApHGuUsgXmQbrw4UhqVBuO4ZnO5dk6-C-9EI",
+          "cachedResultName": "MediAssist_Data (1)"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1193206435",
+          "cachedResultName": "Doctors"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "specialization",
+              "lookupValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('specialization', 'Medical specialization to search for, e.g. Cardiology') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0f28442-458a-46cc-b335-14b70ed66dc3",
+      "name": "search_doctor_by_specialization",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        336,
+        560
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3334MQRLqyqmKbxe",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns all existing appointments for one doctor (date, time, status). Use it before booking to make sure the requested date and time is not already taken. Ignore appointments whose status is Cancelled.",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1dY-hGNJApHGuUsgXmQbrw4UhqVBuO4ZnO5dk6-C-9EI",
+          "cachedResultName": "MediAssist_Data (1)"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "282795583",
+          "cachedResultName": "Appointments"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "doctor_id",
+              "lookupValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('doctor_id', 'The doctor_id value from the Doctors sheet') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "549bb449-8095-4cdd-9ce1-3d6cc5b0c0e0",
+      "name": "check_doctor_availability",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        576,
+        560
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3334MQRLqyqmKbxe",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Books an appointment by saving a new row in the Appointments sheet. Only call it after confirming the slot is free with check_doctor_availability.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1dY-hGNJApHGuUsgXmQbrw4UhqVBuO4ZnO5dk6-C-9EI",
+          "cachedResultName": "MediAssist_Data (1)"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "282795583",
+          "cachedResultName": "Appointments"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "appointment_id": "=APT-{{ $now.toMillis() }}",
+            "patient_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('patient_id', 'Patient ID if the patient has one, otherwise an empty string') }}",
+            "patient_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('patient_name', 'Full name of the patient') }}",
+            "patient_email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('patient_email', 'Email address of the patient') }}",
+            "doctor_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('doctor_id', 'The doctor_id value from the Doctors sheet') }}",
+            "doctor_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('doctor_name', 'Full name of the doctor') }}",
+            "specialization": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('specialization', 'Specialization of the doctor') }}",
+            "date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('date', 'Appointment date in YYYY-MM-DD format') }}",
+            "time": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('time', 'Appointment time, e.g. 10:00 AM') }}",
+            "status": "Confirmed",
+            "booked_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "appointment_id",
+              "displayName": "appointment_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_id",
+              "displayName": "patient_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_name",
+              "displayName": "patient_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_email",
+              "displayName": "patient_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "doctor_id",
+              "displayName": "doctor_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "doctor_name",
+              "displayName": "doctor_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "specialization",
+              "displayName": "specialization",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "booked_at",
+              "displayName": "booked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9b8b9df9-d801-49f0-8078-8ce3a24814d8",
+      "name": "book_appointment",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        816,
+        560
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3334MQRLqyqmKbxe",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Sends an appointment confirmation email to the patient. Call it right after book_appointment succeeds.",
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('patient_email', 'Email address of the patient') }}",
+        "subject": "=Appointment Confirmation - {{ $fromAI(\"doctor_name\", \"Full name of the doctor\", \"string\") }} on {{ $fromAI(\"date\", \"Appointment date\", \"string\") }}",
+        "message": "=<p>Dear {{ $fromAI(\"patient_name\", \"Full name of the patient\", \"string\") }},</p><p>Your appointment has been confirmed:</p><ul><li><b>Doctor:</b> {{ $fromAI(\"doctor_name\", \"Full name of the doctor\", \"string\") }}</li><li><b>Specialization:</b> {{ $fromAI(\"specialization\", \"Specialization of the doctor\", \"string\") }}</li><li><b>Date:</b> {{ $fromAI(\"date\", \"Appointment date\", \"string\") }}</li><li><b>Time:</b> {{ $fromAI(\"time\", \"Appointment time\", \"string\") }}</li></ul><p>Please arrive 10 minutes early. Thank you for choosing MediAssist.</p>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "MediAssist Hospital"
+        }
+      },
+      "id": "7e6737c2-aef0-4278-aa3e-ce3d2284e30e",
+      "name": "send_appointment_confirmation",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        560
+      ],
+      "webhookId": "6c01dc65-588e-49ba-870c-fc97be33f675",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "d66NIFlpUIXxyWOl",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "it contain mediassist policies",
+        "memoryKey": {
+          "__rl": true,
+          "value": "mediassist_policies",
+          "mode": "list",
+          "cachedResultName": "mediassist_policies"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        1104,
+        320
+      ],
+      "id": "6d27d954-20f4-46ff-a95c-44bed5504d83",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1168,
+        672
+      ],
+      "id": "08d68acb-d9bd-4972-a219-96f1e01824dd",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "get_doctors": {
+      "ai_tool": [
+        [
+          {
+            "node": "MediAssist MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_doctor_by_specialization": {
+      "ai_tool": [
+        [
+          {
+            "node": "MediAssist MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_doctor_availability": {
+      "ai_tool": [
+        [
+          {
+            "node": "MediAssist MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "book_appointment": {
+      "ai_tool": [
+        [
+          {
+            "node": "MediAssist MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send_appointment_confirmation": {
+      "ai_tool": [
+        [
+          {
+            "node": "MediAssist MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "MediAssist MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "8dc76904-4676-49ca-90fa-8cb239ada206",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "16ce218cc97ac03dbcf87891515d42664141af014b44f422f92d61b37669d820"
+  },
+  "nodeGroups": [],
+  "id": "T0wuNXBYUtYhAScb",
+  "tags": []
+}

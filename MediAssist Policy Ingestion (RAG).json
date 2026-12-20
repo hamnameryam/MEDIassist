@@ -1,0 +1,210 @@
+{
+  "name": "MediAssist Policy Ingestion (RAG)",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const docs = [\n  {\n    name: \"privacy_policy.txt\",\n    text: \"MediAssist Hospital Privacy Policy (sample document).\\n\\nPrivacy Policy - Information we collect: MediAssist Hospital collects the personal information that patients provide when they register or book an appointment, including full name, email address, phone number, and the doctor and date of the visit. The appointment assistant does not collect payment card details.\\n\\nPrivacy Policy - How we use information: Patient information is used only to book, manage and confirm appointments, to send appointment confirmations and reminders by email, and to prepare administrative reports for hospital staff. We do not sell patient data and we do not use it for advertising.\\n\\nPrivacy Policy - Sharing: Patient information is shared only with the doctor and the hospital staff involved in the appointment. We disclose information to third parties only when required by law.\\n\\nPrivacy Policy - Retention: Appointment records are kept for 24 months after the visit and are then deleted or anonymised.\\n\\nPrivacy Policy - Your rights: Patients can ask to see, correct or delete their personal information by emailing privacy@mediassist.example. Requests are answered within 14 days.\\n\\nPrivacy Policy - Security: Records are stored in access-controlled systems and only authorised staff can view them. The AI assistant is an administrative tool and never gives medical advice.\"\n  },\n  {\n    name: \"terms_of_use.txt\",\n    text: \"MediAssist Hospital Terms of Use (sample document).\\n\\nTerms of Use - Acceptance: By using the MediAssist appointment assistant you agree to these Terms of Use.\\n\\nTerms of Use - Purpose of the service: The assistant helps patients find doctors, book, view and cancel appointments, and answers questions about hospital policies. It does not provide medical advice, diagnosis or treatment recommendations.\\n\\nTerms of Use - Emergencies: The assistant is not for emergencies. In a medical emergency call the local emergency number or go to the nearest emergency department immediately.\\n\\nTerms of Use - User responsibilities: Users must provide accurate names and contact details and must not book appointments on behalf of other people without their consent.\\n\\nTerms of Use - Availability: Doctor schedules can change. The hospital may reschedule or cancel an appointment and will notify the patient by email.\\n\\nTerms of Use - Liability: The assistant is an administrative tool. The hospital is not liable for delays caused by incorrect information provided by the user.\"\n  },\n  {\n    name: \"appointment_cancellation_policy.txt\",\n    text: \"MediAssist Hospital Appointment, Cancellation and Rescheduling Policy (sample document).\\n\\nAppointment Policy - Booking: Appointments are booked for the available days and times listed for each doctor. Each doctor can have only one appointment in a time slot.\\n\\nAppointment Policy - Arrival: Patients should arrive 10 minutes early and bring a photo ID. Patients who arrive more than 15 minutes late may be asked to rebook.\\n\\nAppointment Policy - Cancellation: Appointments can be cancelled free of charge up to 24 hours before the appointment time. Cancellations within 24 hours may be charged 50 percent of the consultation fee.\\n\\nAppointment Policy - No-shows: Patients who miss an appointment without notice are charged the full consultation fee and may be asked to pay in advance for future bookings.\\n\\nAppointment Policy - Rescheduling: To reschedule, cancel the existing appointment and book a new slot. Each appointment can be rescheduled free of charge once.\"\n  },\n  {\n    name: \"fees_payments_refunds_policy.txt\",\n    text: \"MediAssist Hospital Fees, Payments and Refunds Policy (sample document).\\n\\nFees Policy - Consultation fees: The consultation fee for each doctor is listed in the doctor directory and is charged per appointment.\\n\\nFees Policy - Payment: Fees are paid at the hospital reception on the day of the visit by cash or card.\\n\\nFees Policy - Refunds: If an appointment is prepaid and cancelled at least 24 hours in advance, the fee is refunded within 5 working days.\\n\\nFees Policy - Insurance: Patients with health insurance should bring their insurance card. Insurance claims are handled by the hospital billing desk.\"\n  }\n];\nconst items = [];\nfor (const doc of docs) {\n  const binary = await this.helpers.prepareBinaryData(Buffer.from(doc.text, \"utf8\"), doc.name, \"text/plain\");\n  items.push({ json: { title: doc.name, reset: true }, binary: { data: binary } });\n}\nreturn items;"
+      },
+      "id": "3f050987-3fc6-4cbc-a5b6-94b40e00cc67",
+      "name": "Create Sample Policy Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "mediassist_policies"
+        },
+        "clearStore": "={{ $json.reset === true }}"
+      },
+      "id": "f78c81fa-8837-4ea1-86b7-37ad5a7d380c",
+      "name": "Save to Policy Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        864,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "fb350fd8-8ec1-4776-8db6-3659b9c15f14",
+      "name": "Policy Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        864,
+        624
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "id": "50f1502b-5bc0-4bf9-af7c-7b21fa83aa0a",
+      "name": "Policy Document Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1056,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 150,
+        "options": {}
+      },
+      "id": "fef47f9c-5db6-4ca3-b1b7-e36b7b06d3c2",
+      "name": "Policy Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        768
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        64,
+        240
+      ],
+      "id": "8ba2e3f4-f9cb-40c3-8fea-7437cda57129",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1bCcdFH_b6nPV83VqcFbJ9BvyiLbo-o6-",
+          "mode": "list",
+          "cachedResultName": "mediassist privacy policy.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/1bCcdFH_b6nPV83VqcFbJ9BvyiLbo-o6-/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        288,
+        240
+      ],
+      "id": "a16500d3-68c0-4615-97b2-56c696146326",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "VJbedfnh2uRM6iaD",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Create Sample Policy Files": {
+      "main": [
+        [
+          {
+            "node": "Save to Policy Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policy Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Save to Policy Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policy Document Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Save to Policy Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policy Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Policy Document Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Create Sample Policy Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "53256bed-f593-442c-945c-df640f2a0dcb",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "16ce218cc97ac03dbcf87891515d42664141af014b44f422f92d61b37669d820"
+  },
+  "nodeGroups": [],
+  "id": "dGyYm4AHQOR2stQi",
+  "tags": []
+}
